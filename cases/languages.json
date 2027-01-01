@@ -1,0 +1,55 @@
+{
+  "typescript": {
+    "run": ["node", "typescript/test/driver.ts"],
+    "agent": "typescript",
+    "cannot": {}
+  },
+  "python": {
+    "run": ["python/test/driver.sh"],
+    "agent": "python",
+    "cannot": {}
+  },
+  "python-async": {
+    "run": ["python/test/driver.sh", "--async"],
+    "agent": "python",
+    "cannot": {}
+  },
+  "csharp": {
+    "run": ["csharp/test/driver.sh"],
+    "agent": "csharp",
+    "cannot": {
+      "loose": "a message has the fields of its class, and each has its type: the compiler refuses the rest"
+    }
+  },
+  "java": {
+    "run": ["java/test/driver.sh"],
+    "agent": "java",
+    "cannot": {
+      "loose": "a message has the fields of its class, and each has its type: the compiler refuses the rest"
+    }
+  },
+  "go": {
+    "run": ["go/test/driver.sh"],
+    "agent": "go",
+    "bytes": true,
+    "cannot": {
+      "loose": "the compiler refuses a message with other fields or of another type"
+    }
+  },
+  "php": {
+    "run": ["php/test/driver.sh"],
+    "agent": "php",
+    "bytes": true,
+    "cannot": {
+      "memory": "PHP forgets everything after each request",
+      "clock": "there is no memory whose clock could be moved",
+      "at_once": "PHP does one thing after the other"
+    }
+  },
+  "ruby": {
+    "run": ["ruby", "-w", "ruby/test/driver.rb"],
+    "agent": "ruby",
+    "bytes": true,
+    "cannot": {}
+  }
+}

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>8.0-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The same file from the same source, with nothing in it of the computer that built it. -->
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/ArchangelMichael</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Not on NuGet: people take the DLL from our releases at GitHub. So nothing packs it by mistake. -->
+    <IsPackable Condition="'$(IsPackable)' == ''">false</IsPackable>
+    <PackageId>ArchangelMichael</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Kenan Stipek</Authors>
+    <Copyright>Copyright 2026 Kenan Stipek</Copyright>
+    <Description>Check a text before you send it to an AI, and put the real values back into its answer.</Description>
+    <PackageTags>ai;llm;prompt-injection;privacy;redaction</PackageTags>
+    <PackageProjectUrl>https://archangelmichael.app</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/KenanKStipek/archangelmichael-sdks</RepositoryUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md;../LICENSE;../NOTICE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+</Project>

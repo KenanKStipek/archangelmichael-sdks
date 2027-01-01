@@ -1,0 +1,38 @@
+{
+  "name": "archangelmichael",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check a text before you send it to an AI, and put the real values back into its answer.",
+  "keywords": [
+    "ai",
+    "llm",
+    "prompt-injection",
+    "privacy",
+    "redaction"
+  ],
+  "homepage": "https://archangelmichael.app",
+  "repository": "github:KenanKStipek/archangelmichael-sdks",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node ../cases/run.mjs typescript && vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "prettier": "3.9.9",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

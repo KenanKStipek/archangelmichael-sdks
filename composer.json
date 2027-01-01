@@ -1,0 +1,24 @@
+{
+    "name": "archangelmichael/archangelmichael",
+    "description": "Check a text before you send it to an AI, and put the real values back into its answer.",
+    "type": "library",
+    "license": "Apache-2.0",
+    "homepage": "https://archangelmichael.app",
+    "keywords": [
+        "ai",
+        "llm",
+        "prompt-injection",
+        "privacy",
+        "redaction"
+    ],
+    "require": {
+        "php": ">=8.2",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "ArchangelMichael\\": "php/src/"
+        }
+    }
+}

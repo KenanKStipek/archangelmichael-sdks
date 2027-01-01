@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- In this folder: dotnet run -p:Program=first (or chat, stream, agent) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Program Condition="'$(Program)' == ''">first</Program>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Program).cs;ask.cs" />
+    <ProjectReference Include="../src/ArchangelMichael.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,134 @@
+# Archangel Michael for Ruby
+
+Check a text before you send it to an AI. Secrets and personal data become names such as `EMAIL_1`, attacks in pages and files are cut out, and the real values go back into what the AI answers.
+
+```sh
+bundle add archangelmichael --git https://github.com/KenanKStipek/archangelmichael-sdks --ref v0.1.0
+export ARCHANGEL_API_KEY=…   # from the console; am_test_… keys cost nothing
+```
+
+For your server, with Ruby 3.3 or later. It needs no other gem. In a new folder, `bundle init` comes first, and `bundle exec` before what you start. For a new version, change `ref:` in the `Gemfile`, then `bundle install`. In a library, don't require it: the app has to name the address itself. **Not on RubyGems.** A gem of this name there isn't ours. Any number of threads can use one client, and it goes on working after a fork, as in Puma and Sidekiq.
+
+**Early access:** accounts are by invitation for now; ask for one at [archangelmichael.app](https://archangelmichael.app). **Not found** are people's names and passwords that are plain words: your AI gets them as they are ([the whole list](https://archangelmichael.app/docs/#found)).
+
+## The first check
+
+```ruby
+require "archangelmichael"
+
+am = ArchangelMichael::Client.new # reads ARCHANGEL_API_KEY
+
+safe = am.check("Write to jane@example.com: her bread is ready.")
+# Your AI reads: Write to EMAIL_1: her bread is ready.
+answer = ask(safe.messages)
+puts safe.restore(answer)
+```
+
+`ask` is your own call of your AI. `messages` is an array of hashes, as OpenAI and Anthropic take them. OpenAI takes `safe.messages` as they are; Anthropic takes your instructions apart from them, as `system`. Yours can have texts or symbols as keys.
+
+`safe.ok?` is `false` if your guardrails refuse the text. Reading `safe.messages` or `safe.text` then raises an error, so a refused text can't slip through. `safe.found` says what was found, `safe.attack?` whether something looks like an attack.
+
+## A chat
+
+Keep what people see and check all of it on each turn. Only what is new goes to us; once an hour all of it, so that new guardrails reach old messages too.
+
+```ruby
+AM = ArchangelMichael::Client.new
+
+# Each chat has a list of its own. What didn't work isn't added to it.
+def turn(chat, typed, page: nil)
+  added = [{ role: "user", content: typed }]
+  added.unshift({ role: "document", content: page }) if page
+  # All of it, each time: only what is new goes to us.
+  safe = AM.check(chat + added)
+  return "I can't work with this message. Please put it another way." unless safe.ok?
+
+  answer = safe.restore(ask(safe.messages))
+  chat.push(*added, { role: "assistant", content: answer })
+  answer
+end
+```
+
+- **Roles:** `user`, `assistant`, `system`, `developer`, `tool`, and `document` for anything to read: a page, an email, a file. Your AI gets a document as `user`, with a line that says what it is (as `tool`, if it has a `tool_call_id`).
+- **In pieces:** `safe.restore_stream(pieces) { |piece| print piece }`. `pieces` is anything with `each`. Without a block you get an `Enumerator`.
+- **Don't cut off the beginning of the list:** then all of it goes again, on each turn. To keep less, use `known`.
+- **Chats in a database:** store `safe.known` with the chat, as JSON, and give it back with only the new messages: `am.check(added, known: known)`. Save it only if it is still the one you read. The real values are in it, so never send it to a browser. One chat, one `known`. Here nothing goes to us twice, not even after an hour.
+
+## A chat with tools
+
+Keep two things with each chat, in your database too: `seen`, what your AI has seen, and `known`. `safe.check(messages)` goes on in the same chat. A result belongs to one person's chat: never check two people's texts with the same one. `safe.restore_tool(json, secrets: …)` puts the values into a tool's input, and a secret only if you say that this tool may have it.
+
+```ruby
+AM = ArchangelMichael::Client.new
+RULES = { role: "system", content: "You help in a bakery." }
+MAY_HAVE_SECRETS = ["log_in"]
+
+# Keep both with each chat, in your database too: `seen`, what your AI has seen, with
+# names and no values, and `known`, which has the real values in it.
+def turn(chat, typed)
+  user = { role: "user", content: typed }
+  safe = AM.check(chat[:known] ? [user] : [RULES, user], known: chat[:known])
+  seen = chat[:seen].dup
+  while safe.ok?
+    seen.concat(safe.messages)
+    reply = ask_for_reply(seen)
+    seen << reply
+    unless reply[:tool_calls]
+      chat.update(seen: seen, known: safe.known) # only now: all of it worked
+      return safe.restore(reply[:content])
+    end
+
+    results = reply[:tool_calls].map { |call| use(call, safe) }
+    safe = safe.check(results) # only what is new, all of one step at once
+  end
+  "I can't work with this message. Please put it another way."
+end
+
+def use(call, safe)
+  call => { id:, function: { name:, arguments: } }
+  role = "tool"
+  begin
+    secrets = MAY_HAVE_SECRETS.include?(name)
+    input = safe.restore_tool(arguments, secrets: secrets)
+    content = run(name, JSON.parse(input))
+    # What a stranger wrote is a document. The rest is what your tool says.
+    role = "document" if name == "read_page"
+  rescue StandardError => e
+    content = "Not done. #{e.message}"
+  end
+  { role: role, content: content, tool_call_id: id }
+end
+```
+
+- **A secret goes only into a tool that you name for it,** with `secrets: true`. Otherwise `restore_tool` raises an error, and once something in the chat looked like an attack, it does so for every tool. `leave_names: true` gives you the input with the secret's name in it. Personal data goes into every tool.
+- `restore` leaves the names of secrets that came from somewhere other than your user, such as a key in your instructions (a user who types it later doesn't change that). `secrets: true` puts them in too.
+- **Don't load pictures from an answer.** Names in web addresses stay names, unless the value stood in one and is no secret (behind a `[`, a `,` or a `(` in that address the name can stay all the same). But that only makes it harder to carry a value away. `safe.restore(answer, links: true)` puts them in too.
+- **An answer in JSON:** take it whole, `safe.restore(json)`, with nothing around it but a code fence. The values are written as JSON. Safer: read the JSON first, then `restore` each text in it. `restore_stream` doesn't do that.
+- **What is put in was written by somebody else.** Pass it on as a parameter, never as part of a command, and escape it when you show it.
+- **A page or a tool's output that brings too much is withheld:** your AI reads `[withheld by Archangel Michael]` instead, `ok` stays `true`, and `found` says `message.too_much`.
+- **Put nothing into the instructions that can be guessed,** such as a PIN: whoever types all of them sees which one comes back as a name.
+- **Give your AI a tool's output without colors** (`NO_COLOR=1`), or most of it is cut.
+- **An HTML comment in a `tool` message counts as hidden text,** and from then on no secret goes into a tool. Send a page as `document`, where comments are only cut.
+- A message's `name`, `tool_call_id` and `id` go to your AI as they are. They aren't checked.
+
+## When it fails
+
+Everything but a finished check raises an `ArchangelMichael::Error`, and nothing comes back that you could send. It has a `code`, a `status` (0: no answer), the `id` of the check and a `field`, and never your text. `field` is the place that it's about, such as `messages[3].content`, numbered as in the list that you gave to this check. It's empty if there is none. A call takes at most 10 seconds and is tried once more by itself where that can help.
+
+| `code` | What to do |
+|---|---|
+| `refused` | The text may not be sent. Look at `ok?` first |
+| `rate_limited`, `not_ready`, `timeout`, `no_connection` | Try again later |
+| `sdk_outdated` | This version of the SDK has a mistake: install the newest |
+| `unauthorized`, `scope_missing`, `plan_required`, `hosted_paused` | Look at your key and plan in the console |
+| `body_too_large`, `too_many_messages` | Too much at once: cut the long text into several messages, at empty lines, never within a line, and check them in one list |
+| `text_too_long` | More than a key for testing may check at once, 20,000 characters: take a live key |
+| `known_too_large` | Leave the message that `field` names out of the chat, or send less of it |
+| `invalid_request`, `no_key` | Your program's own mistake: `field` says where, the sentence what is missing |
+| `secret_in_tool`, `not_json` | Tell your AI that the tool didn't run, and why |
+
+## What we keep
+
+We don't keep your texts or the values in them. The SDK remembers your last 1,000 chats, at most 32 MB, in your program's memory alone. It writes nothing to a disk or a log. A crash report that takes local variables takes your texts too: switch that off.
+
+Apache-2.0. Examples that run: [`examples/`](examples).

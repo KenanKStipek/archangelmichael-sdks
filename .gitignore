@@ -1,0 +1,12 @@
+node_modules/
+dist/
+bin/
+obj/
+/java/build/
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.gem
+*.tgz

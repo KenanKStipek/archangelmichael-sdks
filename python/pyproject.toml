@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "archangelmichael"
+version = "0.1.0"
+description = "Check a text before you send it to an AI, and put the real values back into its answer."
+requires-python = ">=3.11"  # the oldest one that still gets security fixes
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []  # the standard library is enough
+keywords = ["ai", "llm", "prompt-injection", "privacy", "redaction"]
+classifiers = [
+    "Private :: Do Not Upload",  # PyPI refuses it: ours comes from GitHub alone
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://archangelmichael.app"
+Repository = "https://github.com/KenanKStipek/archangelmichael-sdks"
+
+[dependency-groups]
+dev = ["mypy>=2.3.1", "pytest>=8", "ruff>=0.16.4"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905"]  # zip(strict=...): the lengths were compared before
+
+[tool.ruff.lint.isort]
+known-first-party = ["archangelmichael", "ask"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
